@@ -1,0 +1,22 @@
+# Environment
+.env
+
+# Leads data (contains PII)
+leads.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
