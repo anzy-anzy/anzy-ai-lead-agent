@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ANZY AI — Lead Widget</title>
+
+<!--
+  ╔══════════════════════════════════════════════════════════════════╗
+  ║  ANZY AI Lead Generation Chat Widget                            ║
+  ║  Theme: Purple/Violet (#9B6DFF)                                 ║
+  ║  To embed on your site, copy everything inside <body> plus      ║
+  ║  the <style> and <script> blocks into your page's HTML.         ║
+  ╚══════════════════════════════════════════════════════════════════╝
+-->
+
+<style>
+/* ── Reset & base ─────────────────────────────────────────────────── */
+#anzy-wrap *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+
+/* ── Floating trigger button ──────────────────────────────────────── */
+#anzy-btn{
+  position:fixed;
+  bottom:100px;          /* sits above any existing green/WhatsApp widget */
+  right:24px;
+  z-index:99998;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:13px 20px;
+  background:linear-gradient(135deg,#9B6DFF 0%,#7C3AED 100%);
+  color:#fff;
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:.3px;
+  border:none;
+  border-radius:50px;
+  cursor:pointer;
+  box-shadow:0 4px 24px rgba(155,109,255,.55);
+  transition:transform .2s,box-shadow .2s;
+  user-select:none;
+}
+#anzy-btn:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 32px rgba(155,109,255,.7);
+}
+#anzy-btn.pulse{
+  animation:anzy-pulse 2.5s infinite;
+}
+@keyframes anzy-pulse{
+  0%,100%{box-shadow:0 4px 24px rgba(155,109,255,.55)}
+  50%{box-shadow:0 4px 36px rgba(155,109,255,.9),0 0 0 8px rgba(155,109,255,.12)}
+}
+#anzy-btn .anzy-notif{
+  position:absolute;
+  top:-5px;right:-5px;
+  width:14px;height:14px;
+  background:#FF4D6D;
+  border-radius:50%;
+  border:2px solid #0f0f1a;
+  animation:anzy-blink 1.8s infinite;
+}
+@keyframes anzy-blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── Chat panel ───────────────────────────────────────────────────── */
+#anzy-panel{
+  position:fixed;
+  bottom:170px;          /* above the button */
+  right:24px;
+  z-index:99999;
+  width:360px;
+  max-height:540px;
+  display:flex;
+  flex-direction:column;
+  background:#0F0F1A;
+  border:1px solid rgba(155,109,255,.25);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 16px 60px rgba(0,0,0,.6),0 0 0 1px rgba(155,109,255,.08);
+  transform:scale(.92) translateY(16px);
+  opacity:0;
+  pointer-events:none;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s;
+}
+#anzy-panel.open{
+  transform:scale(1) translateY(0);
+  opacity:1;
+  pointer-events:all;
+}
+
+/* ── Header ───────────────────────────────────────────────────────── */
+#anzy-head{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:14px 16px;
+  background:linear-gradient(135deg,#1A1040 0%,#1A1A2E 100%);
+  border-bottom:1px solid rgba(155,109,255,.15);
+  flex-shrink:0;
+}
+#anzy-avatar{
+  width:38px;height:38px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#9B6DFF,#7C3AED);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+  flex-shrink:0;
+  box-shadow:0 0 12px rgba(155,109,255,.4);
+}
+#anzy-head-info{flex:1;min-width:0}
+#anzy-head-name{
+  font-size:14px;font-weight:700;color:#F1F5F9;
+  line-height:1.2;
+}
+#anzy-head-status{
+  font-size:11px;color:#A78BFA;
+  display:flex;align-items:center;gap:4px;margin-top:2px;
+}
+.anzy-online-dot{
+  width:6px;height:6px;border-radius:50%;background:#4ADE80;
+  animation:anzy-blink 2s infinite;
+}
+#anzy-close{
+  background:none;border:none;cursor:pointer;
+  color:#64748B;font-size:18px;line-height:1;
+  padding:4px;border-radius:6px;transition:color .15s,background .15s;
+  flex-shrink:0;
+}
+#anzy-close:hover{color:#F1F5F9;background:rgba(255,255,255,.07)}
+
+/* ── Messages area ────────────────────────────────────────────────── */
+#anzy-msgs{
+  flex:1;
+  overflow-y:auto;
+  padding:16px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  scroll-behavior:smooth;
+}
+#anzy-msgs::-webkit-scrollbar{width:4px}
+#anzy-msgs::-webkit-scrollbar-track{background:transparent}
+#anzy-msgs::-webkit-scrollbar-thumb{background:#2D2D4E;border-radius:4px}
+
+.anzy-msg{
+  max-width:82%;
+  padding:10px 13px;
+  border-radius:16px;
+  font-size:13.5px;
+  line-height:1.5;
+  color:#E2E8F0;
+  word-break:break-word;
+  animation:anzy-pop .2s ease;
+}
+@keyframes anzy-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.anzy-msg.bot{
+  background:#1E1B35;
+  border:1px solid rgba(155,109,255,.18);
+  border-bottom-left-radius:4px;
+  align-self:flex-start;
+}
+.anzy-msg.user{
+  background:linear-gradient(135deg,#9B6DFF,#7C3AED);
+  border-bottom-right-radius:4px;
+  align-self:flex-end;
+  color:#fff;
+}
+
+/* Typing indicator */
+#anzy-typing{
+  display:none;
+  align-self:flex-start;
+  background:#1E1B35;
+  border:1px solid rgba(155,109,255,.18);
+  border-radius:16px;
+  border-bottom-left-radius:4px;
+  padding:10px 14px;
+}
+#anzy-typing span{
+  display:inline-block;
+  width:6px;height:6px;
+  background:#9B6DFF;
+  border-radius:50%;
+  margin:0 2px;
+  animation:anzy-bounce .9s infinite;
+}
+#anzy-typing span:nth-child(2){animation-delay:.15s}
+#anzy-typing span:nth-child(3){animation-delay:.3s}
+@keyframes anzy-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* Lead captured banner */
+#anzy-captured{
+  display:none;
+  margin:4px 0;
+  padding:9px 12px;
+  background:rgba(74,222,128,.08);
+  border:1px solid rgba(74,222,128,.2);
+  border-radius:10px;
+  font-size:12px;
+  color:#4ADE80;
+  text-align:center;
+}
+
+/* ── Input area ───────────────────────────────────────────────────── */
+#anzy-foot{
+  padding:12px;
+  background:#0F0F1A;
+  border-top:1px solid rgba(155,109,255,.12);
+  flex-shrink:0;
+}
+#anzy-form{
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+#anzy-input{
+  flex:1;
+  background:#1A1A2E;
+  border:1px solid rgba(155,109,255,.25);
+  border-radius:24px;
+  padding:10px 16px;
+  font-size:13.5px;
+  color:#F1F5F9;
+  outline:none;
+  transition:border-color .2s,box-shadow .2s;
+  min-width:0;
+}
+#anzy-input::placeholder{color:#475569}
+#anzy-input:focus{
+  border-color:#9B6DFF;
+  box-shadow:0 0 0 3px rgba(155,109,255,.15);
+}
+#anzy-send{
+  width:38px;height:38px;
+  background:linear-gradient(135deg,#9B6DFF,#7C3AED);
+  border:none;border-radius:50%;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  transition:transform .15s,box-shadow .15s;
+  box-shadow:0 2px 10px rgba(155,109,255,.4);
+}
+#anzy-send:hover{transform:scale(1.08);box-shadow:0 4px 16px rgba(155,109,255,.6)}
+#anzy-send:disabled{opacity:.4;cursor:not-allowed;transform:none}
+#anzy-send svg{width:16px;height:16px;fill:#fff}
+
+/* Branding footer */
+#anzy-brand{
+  margin-top:8px;
+  text-align:center;
+  font-size:10.5px;
+  color:#334155;
+}
+#anzy-brand a{color:#7C3AED;text-decoration:none}
+#anzy-brand a:hover{color:#9B6DFF}
+
+/* ── Mobile ───────────────────────────────────────────────────────── */
+@media(max-width:480px){
+  #anzy-panel{
+    bottom:0;right:0;left:0;
+    width:100%;
+    max-height:85vh;
+    border-radius:20px 20px 0 0;
+    border-left:none;border-right:none;border-bottom:none;
+  }
+  #anzy-btn{right:16px;bottom:80px}
+}
+</style>
+</head>
+
+<body style="background:#0f0f1a;min-height:100vh">
+<!--
+  ═══════════════════════════════════════════════
+  EMBED INSTRUCTIONS
+  ───────────────────────────────────────────────
+  Option A (Recommended): Copy the #anzy-wrap div
+  and the <style> + <script> blocks directly into
+  your website's HTML before </body>.
+
+  Option B (iframe): Add this to your site —
+  <script>
+    const f=document.createElement('iframe');
+    f.src='widget.html';
+    f.style.cssText='position:fixed;bottom:0;right:0;width:420px;height:640px;border:none;z-index:99999;background:transparent';
+    document.body.appendChild(f);
+  </script>
+  ═══════════════════════════════════════════════
+-->
+
+<div id="anzy-wrap">
+
+  <!-- Floating trigger button -->
+  <button id="anzy-btn" class="pulse" aria-label="Chat with ANZY AI">
+    <span id="anzy-notif" class="anzy-notif"></span>
+    ⚡ Get Free Demo
+  </button>
+
+  <!-- Chat panel -->
+  <div id="anzy-panel" role="dialog" aria-label="ANZY AI Lead Chat" aria-modal="true">
+
+    <!-- Header -->
+    <div id="anzy-head">
+      <div id="anzy-avatar">🤖</div>
+      <div id="anzy-head-info">
+        <div id="anzy-head-name">Anzy — ANZY AI</div>
+        <div id="anzy-head-status">
+          <span class="anzy-online-dot"></span>
+          Online · Usually replies instantly
+        </div>
+      </div>
+      <button id="anzy-close" aria-label="Close chat">✕</button>
+    </div>
+
+    <!-- Messages -->
+    <div id="anzy-msgs">
+      <div id="anzy-typing">
+        <span></span><span></span><span></span>
+      </div>
+      <div id="anzy-captured">
+        ✅ Your details have been saved! We'll be in touch shortly.
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div id="anzy-foot">
+      <form id="anzy-form">
+        <input
+          id="anzy-input"
+          type="text"
+          placeholder="Type your message…"
+          autocomplete="off"
+          maxlength="500"
+          aria-label="Message input"
+        />
+        <button id="anzy-send" type="submit" aria-label="Send message">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </form>
+      <div id="anzy-brand">
+        Powered by <a href="https://anzy.ai" target="_blank" rel="noopener">ANZY AI</a>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /anzy-wrap -->
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── Config ───────────────────────────────────────────────────── */
+  const API_URL      = 'https://web-production-651ac9.up.railway.app/lead-chat';
+  const AUTO_OPEN_MS = 30_000;   // auto-open after 30 seconds
+  const GREETING     = "👋 Hi there! I'm Anzy from ANZY AI. We help businesses automate their WhatsApp with AI bots.\n\nMay I know your name so we can get started? 😊";
+
+  /* ── Session ID (unique per browser session) ──────────────────── */
+  function getSessionId() {
+    const KEY = 'anzy_session_id';
+    let id = sessionStorage.getItem(KEY);
+    if (!id) {
+      // crypto.randomUUID with fallback
+      id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : 'xxxx-xxxx-xxxx'.replace(/x/g, () => Math.random().toString(36)[2]);
+      sessionStorage.setItem(KEY, id);
+    }
+    return id;
+  }
+
+  /* ── State ────────────────────────────────────────────────────── */
+  const SESSION_ID   = getSessionId();
+  let   isOpen       = false;
+  let   isTyping     = false;
+  let   leadCaptured = false;
+  let   greeted      = false;
+  let   autoOpenTimer;
+
+  /* ── DOM refs ─────────────────────────────────────────────────── */
+  const btn      = document.getElementById('anzy-btn');
+  const panel    = document.getElementById('anzy-panel');
+  const closeBtn = document.getElementById('anzy-close');
+  const msgs     = document.getElementById('anzy-msgs');
+  const form     = document.getElementById('anzy-form');
+  const input    = document.getElementById('anzy-input');
+  const send     = document.getElementById('anzy-send');
+  const typing   = document.getElementById('anzy-typing');
+  const captured = document.getElementById('anzy-captured');
+  const notif    = document.getElementById('anzy-notif');
+
+  /* ── Helpers ──────────────────────────────────────────────────── */
+  function addMessage(text, role) {
+    // Move typing indicator to bottom first
+    msgs.appendChild(typing);
+    msgs.appendChild(captured);
+
+    const div = document.createElement('div');
+    div.className = 'anzy-msg ' + role;
+    // Render newlines
+    div.innerHTML = text
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\n/g,'<br/>');
+    msgs.insertBefore(div, typing);
+    scrollBottom();
+  }
+
+  function scrollBottom() {
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function showTyping(show) {
+    typing.style.display = show ? 'block' : 'none';
+    isTyping = show;
+    if (show) scrollBottom();
+  }
+
+  function setInputDisabled(dis) {
+    input.disabled = dis;
+    send.disabled  = dis;
+  }
+
+  /* ── Open / Close ─────────────────────────────────────────────── */
+  function openChat() {
+    if (isOpen) return;
+    isOpen = true;
+    panel.classList.add('open');
+    btn.classList.remove('pulse');
+    notif.style.display = 'none';
+    clearTimeout(autoOpenTimer);
+    input.focus();
+
+    // Send greeting on first open
+    if (!greeted) {
+      greeted = true;
+      setTimeout(() => {
+        showTyping(true);
+        setTimeout(() => {
+          showTyping(false);
+          addMessage(GREETING, 'bot');
+        }, 900);
+      }, 300);
+    }
+  }
+
+  function closeChat() {
+    isOpen = false;
+    panel.classList.remove('open');
+  }
+
+  /* ── API call ─────────────────────────────────────────────────── */
+  async function sendMessage(text) {
+    if (!text.trim() || isTyping) return;
+
+    addMessage(text, 'user');
+    input.value = '';
+    setInputDisabled(true);
+    showTyping(true);
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: SESSION_ID, message: text }),
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+      const data = await res.json();
+      showTyping(false);
+      addMessage(data.reply || '(no response)', 'bot');
+
+      // Show lead-captured confirmation once
+      if (data.lead_captured && !leadCaptured) {
+        leadCaptured = true;
+        captured.style.display = 'block';
+        scrollBottom();
+      }
+    } catch (err) {
+      showTyping(false);
+      addMessage(
+        "Sorry, I'm having a bit of trouble connecting right now. Please try again in a moment! 🙏",
+        'bot'
+      );
+      console.error('[ANZY widget]', err);
+    } finally {
+      setInputDisabled(false);
+      if (!leadCaptured) input.focus();
+    }
+  }
+
+  /* ── Events ───────────────────────────────────────────────────── */
+  btn.addEventListener('click', openChat);
+  closeBtn.addEventListener('click', closeChat);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    sendMessage(input.value.trim());
+  });
+
+  // Close on Escape
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && isOpen) closeChat();
+  });
+
+  // Close when clicking outside the panel
+  document.addEventListener('click', function (e) {
+    if (isOpen && !panel.contains(e.target) && e.target !== btn) closeChat();
+  });
+
+  /* ── Auto-open after 30 s (once per session) ──────────────────── */
+  const autoOpened = sessionStorage.getItem('anzy_auto_opened');
+  if (!autoOpened) {
+    autoOpenTimer = setTimeout(function () {
+      sessionStorage.setItem('anzy_auto_opened', '1');
+      openChat();
+    }, AUTO_OPEN_MS);
+  }
+
+  /* ── Pulse the button for 8 s then settle ─────────────────────── */
+  setTimeout(function () {
+    btn.classList.remove('pulse');
+  }, 8000);
+
+})();
+</script>
+</body>
+</html>
